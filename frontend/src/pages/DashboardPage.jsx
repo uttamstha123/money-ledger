@@ -458,10 +458,11 @@ export default function DashboardPage({ refreshKey, onRepay, onEdit, onChanged }
         </div>
       ) : (
         <div className="card-list">
-          {latestFive.map((tx) => (
+          {latestFive.map((tx, idx) => (
             <SwipeableTransactionCard
               key={tx._id}
               tx={tx}
+              staggerIndex={idx}
               onRepay={onRepay}
               onEdit={onEdit}
               onDelete={setDeleteTarget}

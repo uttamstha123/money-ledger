@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ResponsiveContainer,
@@ -19,7 +19,8 @@ import { formatNPR, formatMonthLabel, localizeDigits } from '../utils/format';
 
 export default function AnalyticsPage({ refreshKey }) {
   const { t } = useTranslation();
-  const { language, calendarType, useNepaliDigits } = useAppSettings();
+  const { language, calendarType, useNepaliDigits, reducedMotion } = useAppSettings();
+  const hasAnimatedRef = useRef(false);
 
   const currentYear = new Date().getFullYear();
   const [year, setYear] = useState(currentYear);
@@ -72,6 +73,18 @@ export default function AnalyticsPage({ refreshKey }) {
   const hasAnyActivity =
     chartData &&
     chartData.months.some((m) => m.borrow > 0 || m.paid > 0 || m.toBeReceived > 0 || m.received > 0);
+
+  const shouldAnimateCharts = !reducedMotion && !hasAnimatedRef.current;
+
+  useEffect(() => {
+    if (hasAnyActivity && !hasAnimatedRef.current) {
+      const timer = setTimeout(() => {
+        hasAnimatedRef.current = true;
+      }, 600);
+      return () => clearTimeout(timer);
+    }
+    return undefined;
+  }, [hasAnyActivity]);
 
   const localizedMonths = (chartData?.months || []).map((m) => ({
     ...m,
@@ -231,8 +244,8 @@ export default function AnalyticsPage({ refreshKey }) {
                   <YAxis tickFormatter={formatCompact} tick={{ fontSize: 11, fill: 'var(--text-secondary)' }} axisLine={false} tickLine={false} />
                   <Tooltip formatter={(value, name) => [fmtAmt(value), name]} contentStyle={tooltipStyle} />
                   <Legend wrapperStyle={{ fontSize: 12 }} />
-                  <Bar dataKey="borrow" name={t('statuses.Borrow')} fill="var(--owe-accent)" radius={[6, 6, 0, 0]} isAnimationActive={false} />
-                  <Bar dataKey="paid" name={t('statuses.Paid')} fill="var(--primary)" radius={[6, 6, 0, 0]} isAnimationActive={false} />
+                  <Bar dataKey="borrow" name={t('statuses.Borrow')} fill="var(--owe-accent)" radius={[6, 6, 0, 0]} isAnimationActive={shouldAnimateCharts} animationDuration={480} />
+                  <Bar dataKey="paid" name={t('statuses.Paid')} fill="var(--primary)" radius={[6, 6, 0, 0]} isAnimationActive={shouldAnimateCharts} animationDuration={480} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -250,8 +263,8 @@ export default function AnalyticsPage({ refreshKey }) {
                   <YAxis tickFormatter={formatCompact} tick={{ fontSize: 11, fill: 'var(--text-secondary)' }} axisLine={false} tickLine={false} />
                   <Tooltip formatter={(value, name) => [fmtAmt(value), name]} contentStyle={tooltipStyle} />
                   <Legend wrapperStyle={{ fontSize: 12 }} />
-                  <Bar dataKey="toBeReceived" name={t('statuses.To Be Received')} fill="var(--warning-indicator)" radius={[6, 6, 0, 0]} isAnimationActive={false} />
-                  <Bar dataKey="received" name={t('statuses.Received')} fill="var(--rec-accent)" radius={[6, 6, 0, 0]} isAnimationActive={false} />
+                  <Bar dataKey="toBeReceived" name={t('statuses.To Be Received')} fill="var(--warning-indicator)" radius={[6, 6, 0, 0]} isAnimationActive={shouldAnimateCharts} animationDuration={480} />
+                  <Bar dataKey="received" name={t('statuses.Received')} fill="var(--rec-accent)" radius={[6, 6, 0, 0]} isAnimationActive={shouldAnimateCharts} animationDuration={480} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -277,7 +290,8 @@ export default function AnalyticsPage({ refreshKey }) {
                     strokeWidth={2.5}
                     dot={{ r: 3, fill: 'var(--rec-accent)' }}
                     activeDot={{ r: 5 }}
-                    isAnimationActive={false}
+                    isAnimationActive={shouldAnimateCharts}
+                    animationDuration={480}
                   />
                 </LineChart>
               </ResponsiveContainer>

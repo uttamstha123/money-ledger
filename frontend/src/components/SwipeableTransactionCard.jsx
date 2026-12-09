@@ -11,14 +11,16 @@ export default function SwipeableTransactionCard({
   tx,
   showPersonLink = true,
   settlementHistory = [],
+  staggerIndex = -1,
   onRepay,
   onEdit,
   onDelete,
 }) {
   const { t } = useTranslation();
-  const { language, calendarType, useNepaliDigits } = useAppSettings();
+  const { language, calendarType, useNepaliDigits, reducedMotion, triggerHaptic } = useAppSettings();
 
   const [offsetX, setOffsetX] = useState(0);
+  const [longPressing, setLongPressing] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
 
   const startXRef = useRef(0);
@@ -37,6 +39,7 @@ export default function SwipeableTransactionCard({
     : 0;
 
   const clearLongPress = () => {
+    setLongPressing(false);
     if (longPressTimerRef.current) {
       clearTimeout(longPressTimerRef.current);
       longPressTimerRef.current = null;
@@ -48,11 +51,14 @@ export default function SwipeableTransactionCard({
     startXRef.current = e.clientX;
     draggingRef.current = true;
     clearLongPress();
+    setLongPressing(true);
     longPressTimerRef.current = setTimeout(() => {
       draggingRef.current = false;
+      setLongPressing(false);
       setOffsetX(0);
+      triggerHaptic(14);
       setSheetOpen(true);
-    }, 450);
+    }, 440);
   };
 
   const handlePointerMove = (e) => {
@@ -60,7 +66,9 @@ export default function SwipeableTransactionCard({
     const dx = e.clientX - startXRef.current;
     if (Math.abs(dx) > 8) clearLongPress();
     if (dx < 0) {
-      setOffsetX(Math.max(maxReveal, dx));
+      // Edge resistance past maxReveal
+      const clamped = dx < maxReveal ? maxReveal + (dx - maxReveal) * 0.25 : dx;
+      setOffsetX(clamped);
     } else if (offsetX < 0) {
       setOffsetX(Math.min(0, offsetX + dx));
     }
@@ -71,6 +79,7 @@ export default function SwipeableTransactionCard({
     if (!draggingRef.current) return;
     draggingRef.current = false;
     if (offsetX < -52) {
+      triggerHaptic(8);
       setOffsetX(maxReveal);
     } else {
       setOffsetX(0);
@@ -94,9 +103,16 @@ export default function SwipeableTransactionCard({
   const fmtAmt = (val) => formatNPR(val, { lang: language, useNepaliDigits });
   const fmtDt = (val) => formatDate(val, { lang: language, calendarType, useNepaliDigits });
 
+  const shouldStagger = !reducedMotion && staggerIndex >= 0 && staggerIndex < 8;
+
   return (
     <>
-      <div className="swipe-wrap">
+      <div
+        className={`swipe-wrap ${longPressing ? 'card-long-pressing' : ''} ${
+          shouldStagger ? 'stagger-item' : ''
+        }`}
+        style={shouldStagger ? { animationDelay: `${staggerIndex * 32}ms` } : undefined}
+      >
         <div className="swipe-actions-bg">
           {canSettle && (
             <button
@@ -240,7 +256,7 @@ export default function SwipeableTransactionCard({
                 <div
                   className="progress-fill"
                   style={{
-                    width: `${settledPercent}%`,
+                    transform: `scaleX(${settledPercent / 100})`,
                     background: tx.status === 'Borrow' ? 'var(--primary)' : 'var(--rec-accent)',
                   }}
                 />

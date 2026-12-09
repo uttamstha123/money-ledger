@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
@@ -29,16 +29,34 @@ const ROUTE_KEYS = [
   { path: '/analytics', key: 'nav.insights' },
 ];
 
-export default function Layout({ onNewTransaction }) {
+function getRouteDepth(pathname) {
+  if (/^\/people\/[^/]+/.test(pathname)) return 2;
+  return 1;
+}
+
+function getActiveTabColumn(pathname) {
+  if (pathname === '/') return 0;
+  if (pathname.startsWith('/transactions')) return 1;
+  if (pathname.startsWith('/people')) return 3;
+  if (pathname.startsWith('/analytics')) return 4;
+  return 0;
+}
+
+export default function Layout({ onNewTransaction, isAddOpen = false }) {
   const { user, logout, updateSettings } = useAuth();
   const { preference, toggleTheme, resetToSystem } = useTheme();
   const {
     language,
     useNepaliDigits,
     calendarType,
+    reduceMotionPref,
+    hapticsEnabled,
     setLanguage,
     setNepaliDigits,
     setCalendarType,
+    setReduceAnimations,
+    setHapticsEnabled,
+    triggerHaptic,
   } = useAppSettings();
   const { showToast } = useToast();
   const { t } = useTranslation();
@@ -49,6 +67,44 @@ export default function Layout({ onNewTransaction }) {
   const [overdueDays, setOverdueDays] = useState(String(user?.overdueDaysThreshold || 30));
   const [savingProfile, setSavingProfile] = useState(false);
   const [exporting, setExporting] = useState(false);
+
+  // Scroll-aware FAB visibility
+  const [fabHidden, setFabHidden] = useState(false);
+  const lastScrollYRef = useRef(0);
+
+  // Directional page transition tracking
+  const prevPathRef = useRef(location.pathname);
+  const [transitionClass, setTransitionClass] = useState('page-enter-tab');
+
+  useEffect(() => {
+    const prev = prevPathRef.current;
+    if (prev !== location.pathname) {
+      const prevDepth = getRouteDepth(prev);
+      const nextDepth = getRouteDepth(location.pathname);
+      if (nextDepth > prevDepth) {
+        setTransitionClass('page-enter-forward');
+      } else if (nextDepth < prevDepth) {
+        setTransitionClass('page-enter-back');
+      } else {
+        setTransitionClass('page-enter-tab');
+      }
+      prevPathRef.current = location.pathname;
+    }
+  }, [location.pathname]);
+
+  useEffect(() => {
+    const onScroll = () => {
+      const y = window.scrollY || 0;
+      if (y > lastScrollYRef.current + 18 && y > 80) {
+        setFabHidden(true);
+      } else if (y < lastScrollYRef.current - 12 || y <= 40) {
+        setFabHidden(false);
+      }
+      lastScrollYRef.current = y;
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   useEffect(() => {
     if (settingsOpen) {
@@ -86,6 +142,7 @@ export default function Layout({ onNewTransaction }) {
     setSavingProfile(true);
     try {
       await updateSettings({ name: profileName.trim(), overdueDaysThreshold: daysNum });
+      triggerHaptic(10);
       showToast(t('settings.savedToast'));
     } catch (err) {
       showToast(getErrorMessage(err), 'error');
@@ -118,6 +175,7 @@ export default function Layout({ onNewTransaction }) {
   };
 
   const setThemeChoice = (choice) => {
+    triggerHaptic(8);
     if (choice === 'system') {
       resetToSystem();
       return;
@@ -140,6 +198,8 @@ export default function Layout({ onNewTransaction }) {
     preference === 'system'
       ? 'system'
       : document.documentElement.getAttribute('data-theme') || preference;
+
+  const activeCol = getActiveTabColumn(location.pathname);
 
   return (
     <div className="app-viewport">
@@ -164,7 +224,10 @@ export default function Layout({ onNewTransaction }) {
               type="button"
               className="btn btn-outline btn-sm"
               style={{ minHeight: 36, padding: '4px 10px', fontSize: '0.76rem' }}
-              onClick={() => setLanguage(language === 'ne' ? 'en' : 'ne')}
+              onClick={() => {
+                triggerHaptic(8);
+                setLanguage(language === 'ne' ? 'en' : 'ne');
+              }}
               aria-label={t('settings.language')}
             >
               {language === 'ne' ? 'EN' : 'नेपाली'}
@@ -188,18 +251,30 @@ export default function Layout({ onNewTransaction }) {
           </div>
         </header>
 
-        <main className="app-body">
+        <main key={location.pathname} className={`app-body ${transitionClass}`}>
           <Outlet />
         </main>
 
         <nav className="bottom-tab-bar" aria-label={t('nav.primaryNav')}>
-          <NavLink to="/" end className={({ isActive }) => `tab-item ${isActive ? 'active' : ''}`}>
+          <div
+            className="tab-indicator"
+            style={{ transform: `translateX(calc(${activeCol} * 100%))` }}
+            aria-hidden="true"
+          />
+
+          <NavLink
+            to="/"
+            end
+            onClick={() => triggerHaptic(6)}
+            className={({ isActive }) => `tab-item ${isActive ? 'active' : ''}`}
+          >
             <Home size={20} />
             <span>{t('nav.home')}</span>
           </NavLink>
 
           <NavLink
             to="/transactions"
+            onClick={() => triggerHaptic(6)}
             className={({ isActive }) => `tab-item ${isActive ? 'active' : ''}`}
           >
             <ArrowLeftRight size={20} />
@@ -209,21 +284,31 @@ export default function Layout({ onNewTransaction }) {
           <div className="tab-fab-slot">
             <button
               type="button"
-              className="fab-btn"
-              onClick={onNewTransaction}
+              className={`fab-btn ${fabHidden && !isAddOpen ? 'fab-hidden' : ''} ${
+                isAddOpen ? 'fab-open' : ''
+              }`}
+              onClick={() => {
+                triggerHaptic(10);
+                onNewTransaction();
+              }}
               aria-label={t('nav.addTransaction')}
             >
               <Plus size={24} strokeWidth={2.5} />
             </button>
           </div>
 
-          <NavLink to="/people" className={({ isActive }) => `tab-item ${isActive ? 'active' : ''}`}>
+          <NavLink
+            to="/people"
+            onClick={() => triggerHaptic(6)}
+            className={({ isActive }) => `tab-item ${isActive ? 'active' : ''}`}
+          >
             <Users size={20} />
             <span>{t('nav.people')}</span>
           </NavLink>
 
           <NavLink
             to="/analytics"
+            onClick={() => triggerHaptic(6)}
             className={({ isActive }) => `tab-item ${isActive ? 'active' : ''}`}
           >
             <BarChart3 size={20} />
@@ -266,7 +351,7 @@ export default function Layout({ onNewTransaction }) {
             </div>
 
             <button type="submit" className="btn btn-primary" disabled={savingProfile}>
-              {savingProfile ? t('form.saving') : t('settings.updateProfile')}
+              {savingProfile ? <span className="btn-spinner" /> : t('settings.updateProfile')}
             </button>
           </div>
           <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)', marginTop: 6 }}>
@@ -281,14 +366,20 @@ export default function Layout({ onNewTransaction }) {
             <button
               type="button"
               className={`btn btn-sm ${language === 'en' ? 'btn-primary' : 'btn-outline'}`}
-              onClick={() => setLanguage('en')}
+              onClick={() => {
+                triggerHaptic(8);
+                setLanguage('en');
+              }}
             >
               English (EN)
             </button>
             <button
               type="button"
               className={`btn btn-sm ${language === 'ne' ? 'btn-primary' : 'btn-outline'}`}
-              onClick={() => setLanguage('ne')}
+              onClick={() => {
+                triggerHaptic(8);
+                setLanguage('ne');
+              }}
             >
               नेपाली (NE)
             </button>
@@ -323,7 +414,7 @@ export default function Layout({ onNewTransaction }) {
           </div>
         </div>
 
-        {/* Preferences List: Nepali Digits, Calendar Mode, Currency */}
+        {/* Preferences List */}
         <div className="settings-list" style={{ marginBottom: 16 }}>
           <div className="settings-row">
             <div>
@@ -337,7 +428,10 @@ export default function Layout({ onNewTransaction }) {
             <button
               type="button"
               className={`btn btn-sm ${useNepaliDigits ? 'btn-primary' : 'btn-outline'}`}
-              onClick={() => setNepaliDigits(!useNepaliDigits)}
+              onClick={() => {
+                triggerHaptic(8);
+                setNepaliDigits(!useNepaliDigits);
+              }}
               aria-pressed={useNepaliDigits}
             >
               {useNepaliDigits ? t('settings.on') : t('settings.off')}
@@ -357,18 +451,80 @@ export default function Layout({ onNewTransaction }) {
               <button
                 type="button"
                 className={`btn btn-sm ${calendarType === 'AD' ? 'btn-primary' : 'btn-outline'}`}
-                onClick={() => setCalendarType('AD')}
+                onClick={() => {
+                  triggerHaptic(8);
+                  setCalendarType('AD');
+                }}
               >
                 AD
               </button>
               <button
                 type="button"
                 className={`btn btn-sm ${calendarType === 'BS' ? 'btn-primary' : 'btn-outline'}`}
-                onClick={() => setCalendarType('BS')}
+                onClick={() => {
+                  triggerHaptic(8);
+                  setCalendarType('BS');
+                }}
               >
                 {localizeDigits('BS', false)}
               </button>
             </div>
+          </div>
+
+          <div className="settings-row">
+            <div>
+              <div style={{ fontWeight: 600, fontSize: 'var(--fs-support)' }}>
+                {t('settings.reduceAnimations')}
+              </div>
+              <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)' }}>
+                {t('settings.reduceAnimationsDesc')}
+              </div>
+            </div>
+            <div style={{ display: 'flex', gap: 4 }}>
+              <button
+                type="button"
+                className={`btn btn-sm ${reduceMotionPref === null ? 'btn-primary' : 'btn-outline'}`}
+                style={{ padding: '4px 8px', fontSize: 'var(--fs-xs)' }}
+                onClick={() => setReduceAnimations(null)}
+              >
+                {t('settings.auto')}
+              </button>
+              <button
+                type="button"
+                className={`btn btn-sm ${reduceMotionPref === true ? 'btn-primary' : 'btn-outline'}`}
+                style={{ padding: '4px 8px', fontSize: 'var(--fs-xs)' }}
+                onClick={() => setReduceAnimations(true)}
+              >
+                {t('settings.on')}
+              </button>
+              <button
+                type="button"
+                className={`btn btn-sm ${reduceMotionPref === false ? 'btn-primary' : 'btn-outline'}`}
+                style={{ padding: '4px 8px', fontSize: 'var(--fs-xs)' }}
+                onClick={() => setReduceAnimations(false)}
+              >
+                {t('settings.off')}
+              </button>
+            </div>
+          </div>
+
+          <div className="settings-row">
+            <div>
+              <div style={{ fontWeight: 600, fontSize: 'var(--fs-support)' }}>
+                {t('settings.haptics')}
+              </div>
+              <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)' }}>
+                {t('settings.hapticsDesc')}
+              </div>
+            </div>
+            <button
+              type="button"
+              className={`btn btn-sm ${hapticsEnabled ? 'btn-primary' : 'btn-outline'}`}
+              onClick={() => setHapticsEnabled(!hapticsEnabled)}
+              aria-pressed={hapticsEnabled}
+            >
+              {hapticsEnabled ? t('settings.on') : t('settings.off')}
+            </button>
           </div>
 
           <div className="settings-row">
@@ -407,7 +563,7 @@ export default function Layout({ onNewTransaction }) {
             onClick={handleExportAll}
             disabled={exporting}
           >
-            <Download size={17} />
+            {exporting ? <span className="btn-spinner" /> : <Download size={17} />}
             {exporting ? t('settings.exporting') : t('settings.exportAll')}
           </button>
 

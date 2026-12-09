@@ -196,7 +196,7 @@ export default function RepayModal({ open, onClose, transaction, onRepaid }) {
             style={{ width: '100%' }}
             disabled={submitting}
           >
-            {submitting ? t('settle.recording') : submitLabel}
+            {submitting ? <span className="btn-spinner" aria-label={t('settle.recording')} /> : submitLabel}
           </button>
         </div>
       </form>

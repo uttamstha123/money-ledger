@@ -40,6 +40,7 @@ export default function TransactionFormModal({
   const [loadingHistory, setLoadingHistory] = useState(false);
 
   const [fieldErrors, setFieldErrors] = useState({});
+  const [shake, setShake] = useState(false);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -131,6 +132,8 @@ export default function TransactionFormModal({
 
     if (Object.keys(nextErrors).length > 0) {
       setFieldErrors(nextErrors);
+      setShake(true);
+      setTimeout(() => setShake(false), 300);
       return;
     }
 
@@ -160,7 +163,7 @@ export default function TransactionFormModal({
 
   return (
     <Modal open={open} onClose={onClose} title={isEdit ? t('form.editTitle') : t('form.addTitle')}>
-      <form onSubmit={handleSubmit} noValidate>
+      <form onSubmit={handleSubmit} className={shake ? 'form-shake' : ''} noValidate>
         {error && <div className="alert alert-error">{error}</div>}
 
         <div className="form-group">
@@ -180,9 +183,7 @@ export default function TransactionFormModal({
               setFieldErrors((pErr) => ({ ...pErr, name: undefined }));
             }}
           />
-          {fieldErrors.name && (
-            <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--error)' }}>{fieldErrors.name}</span>
-          )}
+          {fieldErrors.name && <span className="field-error">{fieldErrors.name}</span>}
         </div>
 
         {!personId && name.trim() !== '' && (
@@ -267,9 +268,7 @@ export default function TransactionFormModal({
               required
             />
           </div>
-          {fieldErrors.amount && (
-            <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--error)' }}>{fieldErrors.amount}</span>
-          )}
+          {fieldErrors.amount && <span className="field-error">{fieldErrors.amount}</span>}
         </div>
 
         <div className={isSettlementStatus ? 'form-row' : 'form-group'}>
@@ -438,7 +437,7 @@ export default function TransactionFormModal({
 
         <div className="sticky-sheet-footer">
           <button type="submit" className="btn btn-primary" style={{ width: '100%' }} disabled={submitting}>
-            {submitting ? t('form.saving') : isEdit ? t('form.update') : t('form.save')}
+            {submitting ? <span className="btn-spinner" aria-label={t('form.saving')} /> : isEdit ? t('form.update') : t('form.save')}
           </button>
         </div>
       </form>

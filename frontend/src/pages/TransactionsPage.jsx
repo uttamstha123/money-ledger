@@ -346,14 +346,15 @@ export default function TransactionsPage({ refreshKey, onEdit, onRepay, onChange
         </div>
       ) : (
         <>
-          {dateGroups.map((group) => (
+          {dateGroups.map((group, gIdx) => (
             <div key={group.label}>
               <div className="date-group-header">{group.label}</div>
               <div className="card-list">
-                {group.items.map((tx) => (
+                {group.items.map((tx, iIdx) => (
                   <SwipeableTransactionCard
                     key={tx._id}
                     tx={tx}
+                    staggerIndex={gIdx === 0 ? iIdx : -1}
                     onRepay={onRepay}
                     onEdit={onEdit}
                     onDelete={setDeleteTarget}
