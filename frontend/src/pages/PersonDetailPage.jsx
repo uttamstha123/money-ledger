@@ -274,24 +274,46 @@ export default function PersonDetailPage({
         </div>
 
         <div className="summary-grid-2" style={{ marginBottom: 0 }}>
-          <div style={{ background: 'var(--bg-secondary)', padding: 10, borderRadius: 'var(--radius-md)' }}>
+          <div style={{ background: 'var(--bg-secondary)', padding: 10, borderRadius: 'var(--radius-md)', minWidth: 0 }}>
             <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)' }}>
               {t('people.borrowedRepaid')}
             </div>
-            <div className="num" style={{ fontSize: 'var(--fs-support)', fontWeight: 700, marginTop: 2 }}>
+            <div
+              className="num"
+              style={{
+                fontSize: 'var(--fs-support)',
+                fontWeight: 700,
+                marginTop: 4,
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 2,
+              }}
+            >
               <span style={{ color: 'var(--owe-text)' }}>{fmtAmt(summary.totalBorrowed)}</span>
-              {' / '}
-              <span>{fmtAmt(summary.totalPaid)}</span>
+              <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)' }}>
+                {t('statuses.Paid')}: {fmtAmt(summary.totalPaid)}
+              </span>
             </div>
           </div>
-          <div style={{ background: 'var(--bg-secondary)', padding: 10, borderRadius: 'var(--radius-md)' }}>
+          <div style={{ background: 'var(--bg-secondary)', padding: 10, borderRadius: 'var(--radius-md)', minWidth: 0 }}>
             <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)' }}>
               {t('people.lentReceived')}
             </div>
-            <div className="num" style={{ fontSize: 'var(--fs-support)', fontWeight: 700, marginTop: 2 }}>
+            <div
+              className="num"
+              style={{
+                fontSize: 'var(--fs-support)',
+                fontWeight: 700,
+                marginTop: 4,
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 2,
+              }}
+            >
               <span style={{ color: 'var(--rec-text)' }}>{fmtAmt(summary.totalToBeReceived)}</span>
-              {' / '}
-              <span>{fmtAmt(summary.totalReceived)}</span>
+              <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)' }}>
+                {t('statuses.Received')}: {fmtAmt(summary.totalReceived)}
+              </span>
             </div>
           </div>
         </div>

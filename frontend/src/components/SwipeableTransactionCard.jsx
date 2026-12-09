@@ -1,7 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { CheckCircle2, Edit2, Trash2, MoreVertical } from 'lucide-react';
+import { CheckCircle2, Edit2, Trash2, MoreVertical, Image as ImageIcon } from 'lucide-react';
 import Modal from './Modal';
 import StatusBadge from './StatusBadge';
 import { useAppSettings } from '../context/SettingsContext';
@@ -22,6 +22,7 @@ export default function SwipeableTransactionCard({
   const [offsetX, setOffsetX] = useState(0);
   const [longPressing, setLongPressing] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [screenshotOpen, setScreenshotOpen] = useState(false);
 
   const startXRef = useRef(0);
   const draggingRef = useRef(false);
@@ -162,16 +163,17 @@ export default function SwipeableTransactionCard({
             if (offsetX !== 0) setOffsetX(0);
           }}
         >
-          <div className="tx-card-row">
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flex: 1 }}>
-              {showPersonLink && (
-                <div className="avatar-circle" aria-hidden="true">
-                  {initials}
-                </div>
-              )}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            {/* Top Row: Avatar + Title + Amount + Menu */}
+            <div className="tx-card-row">
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flex: 1 }}>
+                {showPersonLink && (
+                  <div className="avatar-circle" aria-hidden="true">
+                    {initials}
+                  </div>
+                )}
 
-              <div style={{ minWidth: 0, flex: 1 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                <div style={{ minWidth: 0, flex: 1 }}>
                   {showPersonLink && tx.person?._id ? (
                     <Link
                       to={`/people/${tx.person._id}`}
@@ -179,6 +181,7 @@ export default function SwipeableTransactionCard({
                         fontWeight: 600,
                         fontSize: 'var(--fs-name)',
                         overflowWrap: 'anywhere',
+                        display: 'block',
                       }}
                     >
                       {tx.person.name}
@@ -189,22 +192,62 @@ export default function SwipeableTransactionCard({
                         fontWeight: 600,
                         fontSize: 'var(--fs-name)',
                         overflowWrap: 'anywhere',
+                        display: 'block',
                       }}
                     >
                       {tx.remark || t(`statuses.${tx.status}`)}
                     </span>
                   )}
-                  <StatusBadge status={tx.status} settlementState={tx.settlementState} />
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: 2, flexShrink: 0 }}>
+                <div style={{ textAlign: 'right' }}>
+                  <div
+                    className="num"
+                    style={{ fontWeight: 700, fontSize: 'var(--fs-amount)', color: amountColor }}
+                  >
+                    {fmtAmt(tx.amount)}
+                  </div>
+                  {isPartial && (
+                    <div className="num" style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)' }}>
+                      {t('transactions.leftAmount', { amount: fmtAmt(tx.remainingAmount) })}
+                    </div>
+                  )}
                 </div>
 
-                <div
+                <button
+                  type="button"
+                  className="icon-btn"
+                  style={{ width: 34, height: 34, border: 'none', background: 'transparent' }}
+                  aria-label={t('transactions.actionsFor', {
+                    name: tx.person?.name || t(`statuses.${tx.status}`),
+                  })}
+                  onClick={() => setSheetOpen(true)}
+                >
+                  <MoreVertical size={16} />
+                </button>
+              </div>
+            </div>
+
+            {/* Bottom Row: Status Badges + Date/Remark + Screenshot Icon */}
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 8,
+                flexWrap: 'wrap',
+                paddingLeft: showPersonLink ? 50 : 0,
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', minWidth: 0, flex: 1 }}>
+                <StatusBadge status={tx.status} settlementState={tx.settlementState} />
+                <span
                   style={{
                     fontSize: 'var(--fs-xs)',
                     color: 'var(--text-secondary)',
-                    marginTop: 3,
-                    whiteSpace: 'nowrap',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
+                    overflowWrap: 'anywhere',
                   }}
                 >
                   {fmtDt(tx.date)}
@@ -217,36 +260,20 @@ export default function SwipeableTransactionCard({
                         days: localizeDigits(tx.daysPending, useNepaliDigits),
                       })}`
                     : ''}
-                </div>
+                </span>
               </div>
-            </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: 2, flexShrink: 0 }}>
-              <div style={{ textAlign: 'right' }}>
-                <div
-                  className="num"
-                  style={{ fontWeight: 700, fontSize: 'var(--fs-amount)', color: amountColor }}
+              {tx.screenshot && (
+                <button
+                  type="button"
+                  className="icon-btn"
+                  style={{ width: 30, height: 30, border: 'none', background: 'transparent', color: 'var(--primary)', flexShrink: 0 }}
+                  aria-label={t('transactions.viewScreenshot')}
+                  onClick={() => setScreenshotOpen(true)}
                 >
-                  {fmtAmt(tx.amount)}
-                </div>
-                {isPartial && (
-                  <div className="num" style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)' }}>
-                    {t('transactions.leftAmount', { amount: fmtAmt(tx.remainingAmount) })}
-                  </div>
-                )}
-              </div>
-
-              <button
-                type="button"
-                className="icon-btn"
-                style={{ width: 36, height: 36, border: 'none', background: 'transparent' }}
-                aria-label={t('transactions.actionsFor', {
-                  name: tx.person?.name || t(`statuses.${tx.status}`),
-                })}
-                onClick={() => setSheetOpen(true)}
-              >
-                <MoreVertical size={16} />
-              </button>
+                  <ImageIcon size={15} />
+                </button>
+              )}
             </div>
           </div>
 
@@ -340,6 +367,20 @@ export default function SwipeableTransactionCard({
         )}
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          {tx.screenshot && (
+            <button
+              type="button"
+              className="btn btn-outline"
+              style={{ width: '100%', justifyContent: 'flex-start' }}
+              onClick={() => {
+                setSheetOpen(false);
+                setScreenshotOpen(true);
+              }}
+            >
+              <ImageIcon size={18} />
+              {t('transactions.viewScreenshot')}
+            </button>
+          )}
           {canSettle && (
             <button
               type="button"
@@ -384,6 +425,27 @@ export default function SwipeableTransactionCard({
             {t('transactions.delete')}
           </button>
         </div>
+      </Modal>
+
+      <Modal
+        open={screenshotOpen}
+        onClose={() => setScreenshotOpen(false)}
+        title={t('transactions.screenshotTitle')}
+      >
+        {tx.screenshot && (
+          <img
+            src={tx.screenshot}
+            alt={t('transactions.screenshotTitle')}
+            style={{
+              width: '100%',
+              maxHeight: '65dvh',
+              objectFit: 'contain',
+              borderRadius: 'var(--radius-md)',
+              border: '1px solid var(--border)',
+              background: 'var(--bg-secondary)',
+            }}
+          />
+        )}
       </Modal>
     </>
   );
