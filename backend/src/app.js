@@ -25,6 +25,14 @@ function createApp() {
     app.use(morgan('dev'));
   }
 
+  app.get('/', (req, res) => {
+    res.json({
+      success: true,
+      service: 'Hisab Saathi API',
+      health: '/api/health',
+    });
+  });
+
   app.get('/api/health', (req, res) => {
     res.json({
       success: true,
