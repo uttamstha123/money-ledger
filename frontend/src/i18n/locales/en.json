@@ -132,6 +132,8 @@
     "receiveShort": "Receive",
     "edit": "Edit",
     "delete": "Delete",
+    "viewScreenshot": "View screenshot",
+    "screenshotTitle": "Transaction Screenshot",
     "actionsFor": "Actions for {{name}}"
   },
   "form": {
@@ -157,6 +159,10 @@
     "settlementDateLabel": "Settlement Date *",
     "remarkLabel": "Remark (optional)",
     "remarkPlaceholder": "Add a note about this transaction...",
+    "screenshotLabel": "Screenshot / Receipt (optional)",
+    "attachScreenshot": "Attach screenshot",
+    "removeScreenshot": "Remove",
+    "screenshotError": "Could not process image. Please choose a valid photo.",
     "personSummaryTitle": "{{name}}'s Balance Summary",
     "iOwe": "I owe",
     "owedToMe": "Owed to me",
@@ -295,6 +301,7 @@
     "TX_INVALID_STATUS": "Invalid transaction type.",
     "TX_INVALID_DATE": "Please provide a valid date.",
     "TX_OVER_SETTLE": "Settlement amount cannot exceed the remaining pending amount.",
-    "TX_ALREADY_SETTLED": "This entry is already fully settled."
+    "TX_ALREADY_SETTLED": "This entry is already fully settled.",
+    "TX_INVALID_SCREENSHOT": "Screenshot must be a valid PNG, JPEG, or WebP image under 2MB."
   }
 }

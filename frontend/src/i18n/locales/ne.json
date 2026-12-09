@@ -132,6 +132,8 @@
     "receiveShort": "लिनुहोस्",
     "edit": "सम्पादन",
     "delete": "मेटाउनुहोस्",
+    "viewScreenshot": "स्क्रिनसट हेर्नुहोस्",
+    "screenshotTitle": "लेनदेन स्क्रिनसट",
     "actionsFor": "{{name}} का विकल्पहरू"
   },
   "form": {
@@ -157,6 +159,10 @@
     "settlementDateLabel": "चुक्ता मिति *",
     "remarkLabel": "कैफियत (ऐच्छिक)",
     "remarkPlaceholder": "हिसाबको छोटो विवरण लेख्नुहोस्...",
+    "screenshotLabel": "स्क्रिनसट / रसिद (ऐच्छिक)",
+    "attachScreenshot": "स्क्रिनसट राख्नुहोस्",
+    "removeScreenshot": "हटाउनुहोस्",
+    "screenshotError": "फोटो लोड गर्न सकिएन। कृपया अर्को फोटो छान्नुहोस्।",
     "personSummaryTitle": "{{name}} सँगको हिसाब सारांश",
     "iOwe": "तिर्नुपर्ने",
     "owedToMe": "पाउनुपर्ने",
@@ -295,6 +301,7 @@
     "TX_INVALID_STATUS": "अमान्य लेनदेन प्रकार।",
     "TX_INVALID_DATE": "मान्य मिति छान्नुहोस्।",
     "TX_OVER_SETTLE": "रकम बाँकी रहेको रकमभन्दा बढी हुन सक्दैन।",
-    "TX_ALREADY_SETTLED": "यो हिसाब पहिले नै पूरै चुक्ता भइसकेको छ।"
+    "TX_ALREADY_SETTLED": "यो हिसाब पहिले नै पूरै चुक्ता भइसकेको छ।",
+    "TX_INVALID_SCREENSHOT": "स्क्रिनसट २ एमबी भित्रको मान्य फोटो हुनुपर्छ।"
   }
 }

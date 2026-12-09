@@ -209,75 +209,89 @@ export default function PeoplePage({ refreshKey, onChanged }) {
                 className="app-card"
                 style={{
                   display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: 10,
+                  flexDirection: 'column',
+                  gap: 8,
                   padding: '12px 14px',
                 }}
               >
-                <Link
-                  to={`/people/${p._id}`}
-                  style={{ display: 'flex', alignItems: 'center', gap: 12, flex: 1, minWidth: 0 }}
-                >
-                  <div className="avatar-circle" aria-hidden="true">
-                    {p.name.slice(0, 2).toUpperCase()}
-                  </div>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+                  <Link
+                    to={`/people/${p._id}`}
+                    style={{ display: 'flex', alignItems: 'center', gap: 12, flex: 1, minWidth: 0 }}
+                  >
+                    <div className="avatar-circle" aria-hidden="true">
+                      {p.name.slice(0, 2).toUpperCase()}
+                    </div>
 
-                  <div style={{ minWidth: 0 }}>
                     <div
                       style={{
                         fontWeight: 600,
                         fontSize: 'var(--fs-name)',
                         overflowWrap: 'anywhere',
+                        minWidth: 0,
                       }}
                     >
                       {p.name}
                     </div>
-                    <div
-                      style={{
-                        fontSize: 'var(--fs-xs)',
-                        color: 'var(--text-secondary)',
-                        display: 'flex',
-                        gap: 8,
-                        flexWrap: 'wrap',
-                      }}
-                    >
-                      {p.phone && (
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}>
-                          <Phone size={11} /> {p.phone}
-                        </span>
-                      )}
-                      <span className="num">
-                        {t('people.entryCount', { count: p.transactionCount }).replace(
-                          String(p.transactionCount),
-                          fmtNum(p.transactionCount)
-                        )}
-                      </span>
-                    </div>
-                  </div>
-                </Link>
+                  </Link>
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
-                  <span className={`badge num ${badgeClass}`}>{badgeText}</span>
-                  <button
-                    type="button"
-                    className="icon-btn"
-                    style={{ width: 36, height: 36, border: 'none', background: 'transparent' }}
-                    onClick={() => openEdit(p)}
-                    aria-label={`${t('transactions.edit')} ${p.name}`}
-                  >
-                    <Edit2 size={15} />
-                  </button>
-                  <button
-                    type="button"
-                    className="icon-btn"
-                    style={{ width: 36, height: 36, border: 'none', background: 'transparent', color: 'var(--error)' }}
-                    onClick={() => setDeleteTarget(p)}
-                    aria-label={`${t('transactions.delete')} ${p.name}`}
-                  >
-                    <Trash2 size={15} />
-                  </button>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 2, flexShrink: 0 }}>
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      style={{ width: 36, height: 36, border: 'none', background: 'transparent' }}
+                      onClick={() => openEdit(p)}
+                      aria-label={`${t('transactions.edit')} ${p.name}`}
+                    >
+                      <Edit2 size={15} />
+                    </button>
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      style={{ width: 36, height: 36, border: 'none', background: 'transparent', color: 'var(--error)' }}
+                      onClick={() => setDeleteTarget(p)}
+                      aria-label={`${t('transactions.delete')} ${p.name}`}
+                    >
+                      <Trash2 size={15} />
+                    </button>
+                  </div>
                 </div>
+
+                <Link
+                  to={`/people/${p._id}`}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 8,
+                    flexWrap: 'wrap',
+                    paddingLeft: 52,
+                  }}
+                >
+                  <div
+                    style={{
+                      fontSize: 'var(--fs-xs)',
+                      color: 'var(--text-secondary)',
+                      display: 'flex',
+                      gap: 8,
+                      flexWrap: 'wrap',
+                    }}
+                  >
+                    <span className="num">
+                      {t('people.entryCount', { count: p.transactionCount }).replace(
+                        String(p.transactionCount),
+                        fmtNum(p.transactionCount)
+                      )}
+                    </span>
+                    {p.phone && (
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}>
+                        <Phone size={11} /> {p.phone}
+                      </span>
+                    )}
+                  </div>
+
+                  <span className={`badge num ${badgeClass}`}>{badgeText}</span>
+                </Link>
               </div>
             );
           })}

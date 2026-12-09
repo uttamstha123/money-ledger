@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowUpRight, ArrowDownLeft, CheckCircle2 } from 'lucide-react';
+import { ArrowUpRight, ArrowDownLeft, CheckCircle2, ImagePlus, Trash2 } from 'lucide-react';
 import Modal from './Modal';
 import PersonAutocomplete from './PersonAutocomplete';
 import StatusBadge from './StatusBadge';
@@ -8,6 +8,7 @@ import DateInput from './DateInput';
 import api, { getErrorMessage } from '../api/client';
 import { useAppSettings } from '../context/SettingsContext';
 import { formatNPR, formatDate, toInputDate, localizeDigits } from '../utils/format';
+import { compressImageToDataUrl } from '../utils/image';
 
 const TYPE_OPTIONS = [
   { value: 'Borrow', helperKey: 'form.borrowHelper', tone: 'owe', Icon: ArrowUpRight },
@@ -35,6 +36,8 @@ export default function TransactionFormModal({
   const [date, setDate] = useState(toInputDate());
   const [settlementDate, setSettlementDate] = useState(toInputDate());
   const [remark, setRemark] = useState('');
+  const [screenshot, setScreenshot] = useState('');
+  const fileInputRef = useRef(null);
 
   const [personHistory, setPersonHistory] = useState(null);
   const [loadingHistory, setLoadingHistory] = useState(false);
@@ -59,6 +62,7 @@ export default function TransactionFormModal({
       setDate(toInputDate(initialTransaction.date));
       setSettlementDate(toInputDate(initialTransaction.settlementDate || initialTransaction.date));
       setRemark(initialTransaction.remark || '');
+      setScreenshot(initialTransaction.screenshot || '');
     } else if (defaultPerson) {
       setName(defaultPerson.name || '');
       setPersonId(defaultPerson._id || null);
@@ -68,6 +72,7 @@ export default function TransactionFormModal({
       setDate(toInputDate());
       setSettlementDate(toInputDate());
       setRemark('');
+      setScreenshot('');
     } else {
       setName('');
       setPersonId(null);
@@ -77,6 +82,7 @@ export default function TransactionFormModal({
       setDate(toInputDate());
       setSettlementDate(toInputDate());
       setRemark('');
+      setScreenshot('');
       setPersonHistory(null);
     }
   }, [open, initialTransaction, defaultPerson]);
@@ -146,6 +152,7 @@ export default function TransactionFormModal({
         date,
         ...(isSettlementStatus ? { settlementDate } : {}),
         remark: remark.normalize('NFC').trim(),
+        screenshot,
       };
 
       const { data } = isEdit
@@ -342,6 +349,75 @@ export default function TransactionFormModal({
             onChange={(e) => setRemark(e.target.value)}
             maxLength={300}
           />
+        </div>
+
+        {/* Optional Screenshot Upload */}
+        <div className="form-group">
+          <label className="form-label">{t('form.screenshotLabel')}</label>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
+            style={{ display: 'none' }}
+            onChange={async (e) => {
+              const file = e.target.files?.[0];
+              if (!file) return;
+              try {
+                const compressed = await compressImageToDataUrl(file);
+                setScreenshot(compressed);
+                setError('');
+              } catch {
+                setError(t('form.screenshotError'));
+              }
+              e.target.value = '';
+            }}
+          />
+
+          {screenshot ? (
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 12,
+                padding: 8,
+                borderRadius: 'var(--radius-md)',
+                border: '1px solid var(--border-strong)',
+                background: 'var(--bg-secondary)',
+              }}
+            >
+              <img
+                src={screenshot}
+                alt={t('transactions.screenshotTitle')}
+                style={{
+                  width: 56,
+                  height: 56,
+                  objectFit: 'cover',
+                  borderRadius: 'var(--radius-sm)',
+                  border: '1px solid var(--border)',
+                }}
+              />
+              <button
+                type="button"
+                className="btn btn-outline btn-sm"
+                onClick={() => setScreenshot('')}
+                style={{ color: 'var(--error)' }}
+              >
+                <Trash2 size={14} />
+                {t('form.removeScreenshot')}
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              className="btn btn-outline"
+              style={{ width: '100%', justifyContent: 'center' }}
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <ImagePlus size={18} />
+              {t('form.attachScreenshot')}
+            </button>
+          )}
         </div>
 
         {personId && (

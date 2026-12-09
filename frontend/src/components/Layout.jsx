@@ -68,10 +68,6 @@ export default function Layout({ onNewTransaction, isAddOpen = false }) {
   const [savingProfile, setSavingProfile] = useState(false);
   const [exporting, setExporting] = useState(false);
 
-  // Scroll-aware FAB visibility
-  const [fabHidden, setFabHidden] = useState(false);
-  const lastScrollYRef = useRef(0);
-
   // Directional page transition tracking
   const prevPathRef = useRef(location.pathname);
   const [transitionClass, setTransitionClass] = useState('page-enter-tab');
@@ -91,20 +87,6 @@ export default function Layout({ onNewTransaction, isAddOpen = false }) {
       prevPathRef.current = location.pathname;
     }
   }, [location.pathname]);
-
-  useEffect(() => {
-    const onScroll = () => {
-      const y = window.scrollY || 0;
-      if (y > lastScrollYRef.current + 18 && y > 80) {
-        setFabHidden(true);
-      } else if (y < lastScrollYRef.current - 12 || y <= 40) {
-        setFabHidden(false);
-      }
-      lastScrollYRef.current = y;
-    };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
 
   useEffect(() => {
     if (settingsOpen) {
@@ -284,9 +266,7 @@ export default function Layout({ onNewTransaction, isAddOpen = false }) {
           <div className="tab-fab-slot">
             <button
               type="button"
-              className={`fab-btn ${fabHidden && !isAddOpen ? 'fab-hidden' : ''} ${
-                isAddOpen ? 'fab-open' : ''
-              }`}
+              className={`fab-btn ${isAddOpen ? 'fab-open' : ''}`}
               onClick={() => {
                 triggerHaptic(10);
                 onNewTransaction();

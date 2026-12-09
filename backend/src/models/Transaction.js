@@ -53,6 +53,11 @@ const transactionSchema = new mongoose.Schema(
       default: null,
       index: true,
     },
+    // Optional compressed receipt/screenshot image data URL
+    screenshot: {
+      type: String,
+      default: '',
+    },
   },
   {
     timestamps: true,

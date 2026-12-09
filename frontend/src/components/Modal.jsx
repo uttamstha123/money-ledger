@@ -19,12 +19,16 @@ export default function Modal({ open, onClose, title, variant = 'sheet', childre
   const panelRef = useRef(null);
   const previousFocusRef = useRef(null);
   const closeTimerRef = useRef(null);
+  const onCloseRef = useRef(onClose);
+
+  // Keep latest onClose without re-triggering focus effects on parent re-renders
+  onCloseRef.current = onClose;
 
   const requestClose = useCallback(() => {
     if (reducedMotion) {
       setClosing(false);
       setRendered(false);
-      onClose();
+      onCloseRef.current();
       return;
     }
     setClosing(true);
@@ -32,9 +36,9 @@ export default function Modal({ open, onClose, title, variant = 'sheet', childre
     closeTimerRef.current = setTimeout(() => {
       setClosing(false);
       setRendered(false);
-      onClose();
+      onCloseRef.current();
     }, 140);
-  }, [onClose, reducedMotion]);
+  }, [reducedMotion]);
 
   useEffect(() => {
     if (open) {
@@ -47,6 +51,7 @@ export default function Modal({ open, onClose, title, variant = 'sheet', childre
     }
   }, [open]);
 
+  // Only run initial focus & keyboard listener when rendered state changes
   useEffect(() => {
     if (!rendered) return undefined;
     previousFocusRef.current = document.activeElement;
@@ -54,9 +59,11 @@ export default function Modal({ open, onClose, title, variant = 'sheet', childre
     const focusTimer = setTimeout(() => {
       const panel = panelRef.current;
       if (!panel) return;
-      const focusables = panel.querySelectorAll(FOCUSABLE_SELECTOR);
-      if (focusables.length > 0) {
-        focusables[0].focus();
+      // Focus the panel itself or first input/control without stealing from an already-focused child
+      if (panel.contains(document.activeElement)) return;
+      const firstInput = panel.querySelector('input:not([disabled]), textarea:not([disabled]), select:not([disabled])');
+      if (firstInput) {
+        firstInput.focus();
       } else {
         panel.focus();
       }
@@ -112,7 +119,7 @@ export default function Modal({ open, onClose, title, variant = 'sheet', childre
   const handleDragEnd = () => {
     if (startYRef.current === null) return;
     const elapsed = Math.max(1, performance.now() - startTimeRef.current);
-    const velocity = dragY / elapsed; // px per ms
+    const velocity = dragY / elapsed;
     startYRef.current = null;
     if (dragY > 85 || velocity > 0.45) {
       requestClose();

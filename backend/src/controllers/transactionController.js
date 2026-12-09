@@ -207,9 +207,25 @@ async function listTransactions(req, res, next) {
   }
 }
 
+function validateScreenshotDataUrl(value) {
+  if (value === undefined || value === null || value === '') {
+    return { valid: true, value: '' };
+  }
+  if (typeof value !== 'string') {
+    return { valid: false, message: 'Invalid screenshot format.' };
+  }
+  if (!/^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/.test(value)) {
+    return { valid: false, message: 'Screenshot must be a PNG, JPEG, or WebP image.' };
+  }
+  if (value.length > 2 * 1024 * 1024) {
+    return { valid: false, message: 'Screenshot image is too large (max 2MB).' };
+  }
+  return { valid: true, value };
+}
+
 async function createTransaction(req, res, next) {
   try {
-    const { personId, name, phone, amount, remark, status, date, settlementDate, parentTransaction } = req.body;
+    const { personId, name, phone, amount, remark, status, date, settlementDate, parentTransaction, screenshot } = req.body;
 
     const parsedAmount = parsePositiveAmount(amount);
     if (parsedAmount === null) {
@@ -273,6 +289,15 @@ async function createTransaction(req, res, next) {
       validParentId = parent._id;
     }
 
+    const screenshotCheck = validateScreenshotDataUrl(screenshot);
+    if (!screenshotCheck.valid) {
+      return res.status(400).json({
+        success: false,
+        code: 'TX_INVALID_SCREENSHOT',
+        message: screenshotCheck.message,
+      });
+    }
+
     const createdTx = await Transaction.create({
       user: req.user._id,
       person: person._id,
@@ -282,6 +307,7 @@ async function createTransaction(req, res, next) {
       date: parsedDate,
       settlementDate: parsedSettlementDate,
       parentTransaction: validParentId,
+      screenshot: screenshotCheck.value,
     });
 
     const populated = await Transaction.findById(createdTx._id)
@@ -323,7 +349,7 @@ async function updateTransaction(req, res, next) {
       return res.status(404).json({ success: false, message: 'Transaction not found.' });
     }
 
-    const { personId, name, amount, remark, status, date, settlementDate } = req.body;
+    const { personId, name, amount, remark, status, date, settlementDate, screenshot } = req.body;
 
     if (personId !== undefined || (name !== undefined && name.trim() !== '')) {
       const { person } = await resolvePersonForUser(req.user._id, { personId, name });
@@ -379,6 +405,18 @@ async function updateTransaction(req, res, next) {
         });
       }
       tx.settlementDate = parsedSettle;
+    }
+
+    if (screenshot !== undefined) {
+      const screenshotCheck = validateScreenshotDataUrl(screenshot);
+      if (!screenshotCheck.valid) {
+        return res.status(400).json({
+          success: false,
+          code: 'TX_INVALID_SCREENSHOT',
+          message: screenshotCheck.message,
+        });
+      }
+      tx.screenshot = screenshotCheck.value;
     }
 
     await tx.save();
