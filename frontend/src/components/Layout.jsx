@@ -1,0 +1,430 @@
+import React, { useState, useEffect } from 'react';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import {
+  Home,
+  ArrowLeftRight,
+  Users,
+  BarChart3,
+  Plus,
+  BookOpen,
+  Download,
+  LogOut,
+  Sun,
+  Moon,
+  Monitor,
+} from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
+import { useAppSettings } from '../context/SettingsContext';
+import { useToast } from './Toast';
+import api, { getErrorMessage } from '../api/client';
+import Modal from './Modal';
+import { getGreetingKey, localizeDigits } from '../utils/format';
+
+const ROUTE_KEYS = [
+  { path: '/', key: 'nav.home', exact: true },
+  { path: '/transactions', key: 'nav.activity' },
+  { path: '/people', key: 'nav.people' },
+  { path: '/analytics', key: 'nav.insights' },
+];
+
+export default function Layout({ onNewTransaction }) {
+  const { user, logout, updateSettings } = useAuth();
+  const { preference, toggleTheme, resetToSystem } = useTheme();
+  const {
+    language,
+    useNepaliDigits,
+    calendarType,
+    setLanguage,
+    setNepaliDigits,
+    setCalendarType,
+  } = useAppSettings();
+  const { showToast } = useToast();
+  const { t } = useTranslation();
+  const location = useLocation();
+
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [profileName, setProfileName] = useState(user?.name || '');
+  const [overdueDays, setOverdueDays] = useState(String(user?.overdueDaysThreshold || 30));
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [exporting, setExporting] = useState(false);
+
+  useEffect(() => {
+    if (settingsOpen) {
+      setProfileName(user?.name || '');
+      setOverdueDays(String(user?.overdueDaysThreshold || 30));
+    }
+  }, [settingsOpen, user]);
+
+  const isHome = location.pathname === '/';
+  const currentMeta =
+    ROUTE_KEYS.find((r) =>
+      r.exact ? location.pathname === r.path : location.pathname.startsWith(r.path)
+    ) || ROUTE_KEYS[0];
+
+  const firstName = (user?.name || '').split(' ')[0];
+  const initials = (user?.name || 'U')
+    .split(' ')
+    .map((w) => w[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
+
+  const handleSaveProfile = async (e) => {
+    e.preventDefault();
+    if (profileName.trim().length < 2) {
+      showToast(t('auth.nameMinError'), 'error');
+      return;
+    }
+    const daysNum = Number(overdueDays);
+    if (!Number.isInteger(daysNum) || daysNum < 1 || daysNum > 3650) {
+      showToast(t('errors.generic'), 'error');
+      return;
+    }
+
+    setSavingProfile(true);
+    try {
+      await updateSettings({ name: profileName.trim(), overdueDaysThreshold: daysNum });
+      showToast(t('settings.savedToast'));
+    } catch (err) {
+      showToast(getErrorMessage(err), 'error');
+    } finally {
+      setSavingProfile(false);
+    }
+  };
+
+  const handleExportAll = async () => {
+    setExporting(true);
+    try {
+      const response = await api.get('/transactions/export', {
+        params: { lang: language === 'ne' ? 'ne' : 'en' },
+        responseType: 'blob',
+      });
+      const url = window.URL.createObjectURL(new Blob([response.data], { type: 'text/csv;charset=utf-8' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', `hisab-saathi-${new Date().toISOString().slice(0, 10)}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+      showToast(t('settings.exportAllToast'));
+    } catch (err) {
+      showToast(getErrorMessage(err, t('transactions.csvExportFailed')), 'error');
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const setThemeChoice = (choice) => {
+    if (choice === 'system') {
+      resetToSystem();
+      return;
+    }
+    if (choice === 'light') {
+      if (preference === 'system') {
+        localStorage.setItem('khata_theme', 'light');
+      }
+      if (document.documentElement.getAttribute('data-theme') !== 'light') {
+        toggleTheme();
+      }
+    } else if (choice === 'dark') {
+      if (document.documentElement.getAttribute('data-theme') !== 'dark') {
+        toggleTheme();
+      }
+    }
+  };
+
+  const currentThemeAttr =
+    preference === 'system'
+      ? 'system'
+      : document.documentElement.getAttribute('data-theme') || preference;
+
+  return (
+    <div className="app-viewport">
+      <div className="app-frame">
+        <header className="app-header">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+            <div className="app-brand-mark" aria-hidden="true">
+              <BookOpen size={19} />
+            </div>
+            <div style={{ minWidth: 0 }}>
+              <h1 className="app-header-title">
+                {isHome ? `${t(getGreetingKey())}, ${firstName}` : t(currentMeta.key)}
+              </h1>
+              <div className="app-header-sub">
+                {t('app.name')} · {calendarType === 'BS' ? t('dates.bsSuffix') : 'NPR'}
+              </div>
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              style={{ minHeight: 36, padding: '4px 10px', fontSize: '0.76rem' }}
+              onClick={() => setLanguage(language === 'ne' ? 'en' : 'ne')}
+              aria-label={t('settings.language')}
+            >
+              {language === 'ne' ? 'EN' : 'नेपाली'}
+            </button>
+
+            <button
+              type="button"
+              className="icon-btn"
+              onClick={() => setSettingsOpen(true)}
+              style={{
+                background: 'var(--primary-tint)',
+                color: 'var(--primary)',
+                borderColor: 'var(--border)',
+                fontWeight: 700,
+                fontSize: '0.82rem',
+              }}
+              aria-label={t('settings.openAria')}
+            >
+              {initials}
+            </button>
+          </div>
+        </header>
+
+        <main className="app-body">
+          <Outlet />
+        </main>
+
+        <nav className="bottom-tab-bar" aria-label={t('nav.primaryNav')}>
+          <NavLink to="/" end className={({ isActive }) => `tab-item ${isActive ? 'active' : ''}`}>
+            <Home size={20} />
+            <span>{t('nav.home')}</span>
+          </NavLink>
+
+          <NavLink
+            to="/transactions"
+            className={({ isActive }) => `tab-item ${isActive ? 'active' : ''}`}
+          >
+            <ArrowLeftRight size={20} />
+            <span>{t('nav.activity')}</span>
+          </NavLink>
+
+          <div className="tab-fab-slot">
+            <button
+              type="button"
+              className="fab-btn"
+              onClick={onNewTransaction}
+              aria-label={t('nav.addTransaction')}
+            >
+              <Plus size={24} strokeWidth={2.5} />
+            </button>
+          </div>
+
+          <NavLink to="/people" className={({ isActive }) => `tab-item ${isActive ? 'active' : ''}`}>
+            <Users size={20} />
+            <span>{t('nav.people')}</span>
+          </NavLink>
+
+          <NavLink
+            to="/analytics"
+            className={({ isActive }) => `tab-item ${isActive ? 'active' : ''}`}
+          >
+            <BarChart3 size={20} />
+            <span>{t('nav.insights')}</span>
+          </NavLink>
+        </nav>
+      </div>
+
+      <Modal open={settingsOpen} onClose={() => setSettingsOpen(false)} title={t('settings.title')}>
+        <form onSubmit={handleSaveProfile} style={{ marginBottom: 16 }}>
+          <div className="form-group">
+            <label className="form-label" htmlFor="settings-name">
+              {t('settings.displayName')}
+            </label>
+            <input
+              id="settings-name"
+              type="text"
+              className="form-control"
+              value={profileName}
+              onChange={(e) => setProfileName(e.target.value)}
+              required
+            />
+          </div>
+
+          <div className="form-row" style={{ alignItems: 'end' }}>
+            <div className="form-group" style={{ marginBottom: 0 }}>
+              <label className="form-label" htmlFor="settings-overdue">
+                {t('settings.overdueDays')}
+              </label>
+              <input
+                id="settings-overdue"
+                type="number"
+                min="1"
+                max="3650"
+                className="form-control num"
+                value={overdueDays}
+                onChange={(e) => setOverdueDays(e.target.value)}
+                required
+              />
+            </div>
+
+            <button type="submit" className="btn btn-primary" disabled={savingProfile}>
+              {savingProfile ? t('form.saving') : t('settings.updateProfile')}
+            </button>
+          </div>
+          <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)', marginTop: 6 }}>
+            {t('settings.signedInAs', { email: user?.email })}
+          </div>
+        </form>
+
+        {/* Language Switcher */}
+        <div className="form-group">
+          <label className="form-label">{t('settings.language')}</label>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 8 }}>
+            <button
+              type="button"
+              className={`btn btn-sm ${language === 'en' ? 'btn-primary' : 'btn-outline'}`}
+              onClick={() => setLanguage('en')}
+            >
+              English (EN)
+            </button>
+            <button
+              type="button"
+              className={`btn btn-sm ${language === 'ne' ? 'btn-primary' : 'btn-outline'}`}
+              onClick={() => setLanguage('ne')}
+            >
+              नेपाली (NE)
+            </button>
+          </div>
+        </div>
+
+        {/* Theme Switcher */}
+        <div className="form-group">
+          <label className="form-label">{t('settings.theme')}</label>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
+            <button
+              type="button"
+              className={`btn btn-sm ${currentThemeAttr === 'light' ? 'btn-primary' : 'btn-outline'}`}
+              onClick={() => setThemeChoice('light')}
+            >
+              <Sun size={15} /> {t('settings.light')}
+            </button>
+            <button
+              type="button"
+              className={`btn btn-sm ${currentThemeAttr === 'dark' ? 'btn-primary' : 'btn-outline'}`}
+              onClick={() => setThemeChoice('dark')}
+            >
+              <Moon size={15} /> {t('settings.dark')}
+            </button>
+            <button
+              type="button"
+              className={`btn btn-sm ${currentThemeAttr === 'system' ? 'btn-primary' : 'btn-outline'}`}
+              onClick={() => setThemeChoice('system')}
+            >
+              <Monitor size={15} /> {t('settings.system')}
+            </button>
+          </div>
+        </div>
+
+        {/* Preferences List: Nepali Digits, Calendar Mode, Currency */}
+        <div className="settings-list" style={{ marginBottom: 16 }}>
+          <div className="settings-row">
+            <div>
+              <div style={{ fontWeight: 600, fontSize: 'var(--fs-support)' }}>
+                {t('settings.nepaliDigits')}
+              </div>
+              <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)' }}>
+                {t('settings.nepaliDigitsDesc')}
+              </div>
+            </div>
+            <button
+              type="button"
+              className={`btn btn-sm ${useNepaliDigits ? 'btn-primary' : 'btn-outline'}`}
+              onClick={() => setNepaliDigits(!useNepaliDigits)}
+              aria-pressed={useNepaliDigits}
+            >
+              {useNepaliDigits ? t('settings.on') : t('settings.off')}
+            </button>
+          </div>
+
+          <div className="settings-row">
+            <div>
+              <div style={{ fontWeight: 600, fontSize: 'var(--fs-support)' }}>
+                {t('settings.calendarMode')}
+              </div>
+              <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)' }}>
+                {t('settings.calendarDesc')}
+              </div>
+            </div>
+            <div style={{ display: 'flex', gap: 4 }}>
+              <button
+                type="button"
+                className={`btn btn-sm ${calendarType === 'AD' ? 'btn-primary' : 'btn-outline'}`}
+                onClick={() => setCalendarType('AD')}
+              >
+                AD
+              </button>
+              <button
+                type="button"
+                className={`btn btn-sm ${calendarType === 'BS' ? 'btn-primary' : 'btn-outline'}`}
+                onClick={() => setCalendarType('BS')}
+              >
+                {localizeDigits('BS', false)}
+              </button>
+            </div>
+          </div>
+
+          <div className="settings-row">
+            <div>
+              <div style={{ fontWeight: 600, fontSize: 'var(--fs-support)' }}>
+                {t('settings.currency')}
+              </div>
+              <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)' }}>
+                {t('app.currencyDesc')}
+              </div>
+            </div>
+            <span className="badge badge-neutral">{t('app.currencyLabel')}</span>
+          </div>
+
+          {import.meta.env.DEV && (
+            <div className="settings-row">
+              <div style={{ fontSize: 'var(--fs-xs)', fontWeight: 600 }}>
+                {t('settings.devPseudoMode')}
+              </div>
+              <button
+                type="button"
+                className={`btn btn-sm ${language === 'pseudo' ? 'btn-primary' : 'btn-outline'}`}
+                onClick={() => setLanguage(language === 'pseudo' ? 'en' : 'pseudo')}
+              >
+                {language === 'pseudo' ? t('settings.on') : t('settings.off')}
+              </button>
+            </div>
+          )}
+        </div>
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <button
+            type="button"
+            className="btn btn-outline"
+            style={{ width: '100%' }}
+            onClick={handleExportAll}
+            disabled={exporting}
+          >
+            <Download size={17} />
+            {exporting ? t('settings.exporting') : t('settings.exportAll')}
+          </button>
+
+          <button
+            type="button"
+            className="btn btn-danger"
+            style={{ width: '100%' }}
+            onClick={() => {
+              setSettingsOpen(false);
+              logout();
+            }}
+          >
+            <LogOut size={17} />
+            {t('settings.signOut')}
+          </button>
+        </div>
+      </Modal>
+    </div>
+  );
+}
