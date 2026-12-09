@@ -121,7 +121,7 @@ async function getMe(req, res) {
 
 async function updateSettings(req, res, next) {
   try {
-    const { name, overdueDaysThreshold, language, useNepaliDigits, calendarType } = req.body;
+    const { name, overdueDaysThreshold, language, useNepaliDigits, calendarType, avatar } = req.body;
 
     if (name !== undefined) {
       if (typeof name !== 'string' || name.trim().length < 2) {
@@ -177,6 +177,24 @@ async function updateSettings(req, res, next) {
         });
       }
       req.user.calendarType = calendarType;
+    }
+
+    if (avatar !== undefined) {
+      if (avatar === '' || avatar === null) {
+        req.user.avatar = '';
+      } else if (
+        typeof avatar !== 'string' ||
+        !/^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/.test(avatar) ||
+        avatar.length > 1.5 * 1024 * 1024
+      ) {
+        return res.status(400).json({
+          success: false,
+          code: 'AUTH_INVALID_AVATAR',
+          message: 'Profile photo must be a valid PNG, JPEG, or WebP image under 1.5MB.',
+        });
+      } else {
+        req.user.avatar = avatar;
+      }
     }
 
     await req.user.save();

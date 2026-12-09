@@ -43,6 +43,10 @@ const userSchema = new mongoose.Schema(
       enum: ['AD', 'BS'],
       default: 'AD',
     },
+    avatar: {
+      type: String,
+      default: '',
+    },
   },
   {
     timestamps: true,
@@ -62,6 +66,7 @@ userSchema.methods.toSafeJSON = function toSafeJSON() {
     language: this.language || 'en',
     useNepaliDigits: this.useNepaliDigits ?? null,
     calendarType: this.calendarType || 'AD',
+    avatar: this.avatar || '',
     createdAt: this.createdAt,
   };
 };

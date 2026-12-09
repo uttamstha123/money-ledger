@@ -13,6 +13,8 @@ import {
   Sun,
   Moon,
   Monitor,
+  Camera,
+  Trash2,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
@@ -21,6 +23,7 @@ import { useToast } from './Toast';
 import api, { getErrorMessage } from '../api/client';
 import Modal from './Modal';
 import { getGreetingKey, localizeDigits } from '../utils/format';
+import { compressImageToDataUrl } from '../utils/image';
 
 const ROUTE_KEYS = [
   { path: '/', key: 'nav.home', exact: true },
@@ -66,7 +69,9 @@ export default function Layout({ onNewTransaction, isAddOpen = false }) {
   const [profileName, setProfileName] = useState(user?.name || '');
   const [overdueDays, setOverdueDays] = useState(String(user?.overdueDaysThreshold || 30));
   const [savingProfile, setSavingProfile] = useState(false);
+  const [savingAvatar, setSavingAvatar] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const avatarInputRef = useRef(null);
 
   // Directional page transition tracking
   const prevPathRef = useRef(location.pathname);
@@ -225,10 +230,20 @@ export default function Layout({ onNewTransaction, isAddOpen = false }) {
                 borderColor: 'var(--border)',
                 fontWeight: 700,
                 fontSize: '0.82rem',
+                overflow: 'hidden',
+                padding: 0,
               }}
               aria-label={t('settings.openAria')}
             >
-              {initials}
+              {user?.avatar ? (
+                <img
+                  src={user.avatar}
+                  alt={user.name}
+                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                />
+              ) : (
+                initials
+              )}
             </button>
           </div>
         </header>
@@ -298,6 +313,103 @@ export default function Layout({ onNewTransaction, isAddOpen = false }) {
       </div>
 
       <Modal open={settingsOpen} onClose={() => setSettingsOpen(false)} title={t('settings.title')}>
+        {/* Profile Photo Upload */}
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 12,
+            padding: 12,
+            borderRadius: 'var(--radius-md)',
+            background: 'var(--bg-secondary)',
+            border: '1px solid var(--border)',
+            marginBottom: 16,
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <div
+              className="avatar-circle"
+              style={{ width: 52, height: 52, overflow: 'hidden', background: 'var(--primary-tint)', color: 'var(--primary)' }}
+            >
+              {user?.avatar ? (
+                <img
+                  src={user.avatar}
+                  alt={user.name}
+                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                />
+              ) : (
+                initials
+              )}
+            </div>
+            <div>
+              <div style={{ fontWeight: 600, fontSize: 'var(--fs-support)' }}>
+                {t('settings.profilePhoto')}
+              </div>
+              <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)' }}>
+                {user?.name}
+              </div>
+            </div>
+          </div>
+
+          <input
+            ref={avatarInputRef}
+            type="file"
+            accept="image/*"
+            style={{ display: 'none' }}
+            onChange={async (e) => {
+              const file = e.target.files?.[0];
+              if (!file) return;
+              setSavingAvatar(true);
+              try {
+                const compressed = await compressImageToDataUrl(file, { maxWidth: 400, quality: 0.82 });
+                await updateSettings({ avatar: compressed });
+                triggerHaptic(10);
+                showToast(t('settings.photoUpdatedToast'));
+              } catch (err) {
+                showToast(getErrorMessage(err, t('form.screenshotError')), 'error');
+              } finally {
+                setSavingAvatar(false);
+                e.target.value = '';
+              }
+            }}
+          />
+
+          <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              disabled={savingAvatar}
+              onClick={() => avatarInputRef.current?.click()}
+            >
+              {savingAvatar ? <span className="btn-spinner" /> : <Camera size={14} />}
+              {t('settings.uploadPhoto')}
+            </button>
+            {user?.avatar && (
+              <button
+                type="button"
+                className="icon-btn"
+                style={{ width: 36, height: 36, color: 'var(--error)' }}
+                disabled={savingAvatar}
+                aria-label={t('settings.removePhoto')}
+                onClick={async () => {
+                  setSavingAvatar(true);
+                  try {
+                    await updateSettings({ avatar: '' });
+                    showToast(t('settings.photoRemovedToast'));
+                  } catch (err) {
+                    showToast(getErrorMessage(err), 'error');
+                  } finally {
+                    setSavingAvatar(false);
+                  }
+                }}
+              >
+                <Trash2 size={15} />
+              </button>
+            )}
+          </div>
+        </div>
+
         <form onSubmit={handleSaveProfile} style={{ marginBottom: 16 }}>
           <div className="form-group">
             <label className="form-label" htmlFor="settings-name">
